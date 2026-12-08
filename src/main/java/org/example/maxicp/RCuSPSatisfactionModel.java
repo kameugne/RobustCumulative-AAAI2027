@@ -45,7 +45,6 @@ public class RCuSPSatisfactionModel {
     public final String errorMessage;
     private static final int SWEEP = 0;
     private static final int PROFILE = 1;
-    private static final int WeakDecomp = 2;
     private String prop;
     private int propagator;
 
@@ -53,7 +52,7 @@ public class RCuSPSatisfactionModel {
      * Creates and solves a satisfaction model for one RCuSP instance.
      *
      * @param data parsed instance data
-     * @param propagator propagator selector (0: sweep min/max, 1: weak decomposition, 2: profile)
+     * @param propagator propagator selector (0: Sweep, 1: Profile)
      * @param r robustness order (number of delayed tasks considered)
      */
     public RCuSPSatisfactionModel(RCuSPInstance data, int factor, int propagator, int r) {
@@ -64,7 +63,7 @@ public class RCuSPSatisfactionModel {
      * Creates and solves a satisfaction model for one RCuSP instance.
      *
      * @param data parsed instance data
-     * @param propagator propagator selector (0: sweep min/max, 1: weak decomposition, 2: profile)
+     * @param propagator propagator selector (0: Sweep, 1: Profile)
      * @param r robustness order (number of delayed tasks considered)
      * @param timeout time limit in seconds (must be strictly positive, use {@link Double#POSITIVE_INFINITY} for no limit)
      */
@@ -114,15 +113,11 @@ public class RCuSPSatisfactionModel {
                     this.prop = "Sweep";
                     break;
                 case PROFILE:
-                    cp.post(new FlexCumulative2(intervals, data.heights, factorDelayTimes(), data.capacity, r));
+                    cp.post(new FlexCumulative(intervals, data.heights, factorDelayTimes(), data.capacity, r));
                     this.prop = "Profile";
                     break;
-                case WeakDecomp:
-                    cp.post(new WeakDecomposition(intervals, data.heights, factorDelayTimes(), data.capacity, r));
-                    this.prop = "WeakDecomp";
-                    break;
                 default:
-                    throw new IllegalArgumentException("Unknown propagator: " + propagator + " (expected 0, 1, or 2)");
+                    throw new IllegalArgumentException("Unknown propagator: " + propagator + " (expected 0 or 1)");
             }
 
             IntExpression totalSpanTime = max(Arrays.stream(intervals).map(task -> endOr(task, 0)).toArray(IntExpression[]::new));
@@ -234,7 +229,7 @@ public class RCuSPSatisfactionModel {
     }
 
     private static String fallbackPropagatorName(int propagator) {
-        return propagator == SWEEP ? "Sweep" : (propagator == PROFILE ? "Profile" : (propagator == WeakDecomp ? "WeakDecomp" : "Unknown"));
+        return propagator == SWEEP ? "Sweep" : (propagator == PROFILE ? "Profile" : "Unknown");
     }
 
     private static String toErrorMessage(Throwable throwable) {

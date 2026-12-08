@@ -9,11 +9,21 @@ import java.util.Comparator;
 import java.util.PriorityQueue;
 
 /**
- * Global propagator for the robust cumulative constraint.
+ * Profile: the timetabling propagator for the robust cumulative constraint of the paper
+ * "A Scalable Filtering Algorithm for the Robust Cumulative Constraint" (AAAI 2027).
  *
- * <p>This implementation builds a timeline profile from fixed and delayed parts, then performs
- * timetabling filtering on start minima and end maxima. Parameter {@code r} controls how many
- * simultaneous delayed activities are considered in the robust profile.
+ * <p>A propagation round builds the robust profile (Algorithm 1), with the regular load P^R and the
+ * sum P^D of the r largest heights of the delayed compulsory parts at each time point, then filters the
+ * earliest start and the latest completion of every task (Algorithm 2) by a forward and a backward scan
+ * over the Regular, Delayed and Own zones.
+ *
+ * <p>Own zone: on the delayed compulsory part K_i = [max(lst_i, ect_i), ect_i + delay_i) of task i, every
+ * completion e > t puts i in its nominal phase at t. If the regular rule holds without the contribution of
+ * i, i.e. P(t) + top_r(D(t) \ {i}) + h_i > C, the completions e > t are forbidden and lct_i <= t.
+ * top_r(D(t) \ {i}) is obtained in O(1) from the (r+1)-th largest delayed height stored at each time point.
+ *
+ * <p>Complexity of a propagation round: O(n log n) for the profile and O(n^2) for the filtering.
+ * Parameter {@code r} is the robustness order, i.e. the number of tasks that may be delayed simultaneously.
  */
 public class FlexCumulative extends AbstractCPConstraint {
     private final CPIntervalVar[] intervals;
@@ -163,10 +173,32 @@ public class FlexCumulative extends AbstractCPConstraint {
                 if (current.time >= lct && isOverloadDelayed(current, activity)) {
                     lct = current.time - activity.getDP();
                 }
+            } else if (isInOwnDelayedCompulsoryPart(activity, current.time)
+                    && current.time < lct && isOverloadRegularWithoutSelf(current, activity)) {
+                // Completions after t would put the activity in its nominal phase at t.
+                lct = current.time;
             }
             current = current.previous;
         }
         lctCandidates[taskId] = lct;
+    }
+
+    /** Own K-compulsory part [max(lst, ect), dect), where the profile counts the activity as delayed. */
+    private boolean isInOwnDelayedCompulsoryPart(Activity activity, int time) {
+        return Math.max(activity.getLst(), activity.getEct()) <= time && time < activity.getDEct();
+    }
+
+    /**
+     * Regular rule at a timepoint of the own K-compulsory part, without the contribution of the activity:
+     * P + top_r(D \ {i}) + h_i > C. If i may be among the r largest (fewer than r delayed activities, or
+     * h_i at least the smallest of them), top_r(D \ {i}) = P' - h_i + (r+1)-th largest height; otherwise
+     * top_r(D \ {i}) = P'. With ties, both expressions coincide.
+     */
+    private boolean isOverloadRegularWithoutSelf(Timepoint timepoint, Activity activity) {
+        int topWithoutSelf = timepoint.nbDelayedConsidered < r || activity.getH() >= timepoint.minDelayedHeight
+                ? timepoint.delayedProfile - activity.getH() + timepoint.nextDelayedHeight
+                : timepoint.delayedProfile;
+        return activity.getH() + timepoint.regularProfile + topWithoutSelf > capacity;
     }
 
     /** The profile already contains the activity on [lst, dect): these timepoints are skipped. */
@@ -343,6 +375,7 @@ public class FlexCumulative extends AbstractCPConstraint {
             }
 
             cursor.delayedProfile = delayedProfile;
+            cursor.nextDelayedHeight = restSize > 0 ? rest.peek().getH() : 0;
             cursor.nbDelayedConsidered = topSize;
             cursor.minDelayedHeight = topSize > 0 ? top.peek().getH() : 0;
 

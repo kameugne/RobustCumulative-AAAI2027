@@ -13,13 +13,13 @@ The propagators are implemented in Java on top of the [MaxiCP](https://github.co
 
 | Name in the paper | Class | Description |
 |-------------------|-------|-------------|
-| **Profile** | `FlexCumulative2` | The proposed propagator: profile construction (Algorithm 1) and bound filtering (Algorithm 2), in O(n²) time. The profile uses `Timepoint`, `Activity` and `Profile`. |
+| **Profile** | `FlexCumulative` | The proposed propagator: profile construction (Algorithm 1) and bound filtering (Algorithm 2), in O(n²) time. The profile uses `Timepoint`, `Activity` and `Profile`. |
 | **Sweep** | `RobustSweepMin` + `RobustSweepMax` | Our generalization to r ≥ 1 of the dynamic sweep of Derrien et al. (Algorithms 1 and 2 of the supplementary material). `TopRSet` maintains the r largest heights of the delayed compulsory parts. |
 
 Both propagators reach the same fixpoint. With the same search, they explore the same tree.
 
-The repository also contains `FlexCumulative`, an earlier version of Profile without the filtering on the
-task's own delayed compulsory part, and `WeakDecomposition`, a decomposition. Both are used by the tests.
+The failure-directed search of E5R and E6R is `GeneralizedFDS`. The static search of E1-E4 is
+`StaticOrderGreedySearch`.
 
 ---
 
@@ -37,12 +37,13 @@ task's own delayed compulsory part, and `WeakDecomposition`, a decomposition. Bo
 
 ```bash
 mvn -DskipTests package     # builds target/RobustCumulative-1.0-SNAPSHOT-all.jar
-mvn test                    # 90 unit and integration tests
+mvn test                    # 88 unit and integration tests
 ```
 
-`FlexCumulativeRobustRuleTest` compares Profile with an exhaustive evaluation of the robust timetabling
-rule on 3,000 random instances, and checks on 1,500 random instances that no r-robust schedule is removed
-(Section "Experimental check of the proofs" of the supplementary material).
+`FlexCumulativeRobustRuleTest` checks the propagators on small random instances (Section "Experimental
+check of the proofs" of the supplementary material). On 4,000 instances, Profile reaches the fixpoint of the
+robust timetabling rule computed by exhaustive enumeration. On 1,500 instances for each propagator, no
+r-robust schedule is removed, and Profile and Sweep reach the same bounds.
 
 ---
 
@@ -135,7 +136,7 @@ its geometric mean over the pairs of runs.
 │   ├── plot_cap_replay.py      CAP figure of the supplement
 │   └── requirements.txt
 ├── src/main/java/org/example/maxicp/
-│   ├── FlexCumulative2.java    Profile
+│   ├── FlexCumulative.java     Profile
 │   ├── RobustSweepMin.java     Sweep, earliest starts
 │   ├── RobustSweepMax.java     Sweep, latest completions
 │   ├── RCuSPSatisfactionModel.java, RCuSPReplayModel.java, CAPOptimizationModel.java

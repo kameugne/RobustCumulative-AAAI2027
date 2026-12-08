@@ -168,7 +168,7 @@ public class RCuSPReplayModel {
                         System.gc();
                         long b1 = System.currentTimeMillis();
                         SearchStatistics stats2 = dfs.replaySubjectTo(linearizer, intervals, () ->
-                                cp.post(new FlexCumulative2(intervals, data.heights, factorDelayTimes(), data.capacity, r)), obj);
+                                cp.post(new FlexCumulative(intervals, data.heights, factorDelayTimes(), data.capacity, r)), obj);
                         profileTimes[k] = (System.currentTimeMillis() - b1) / 1000.0;
                         profileFailures = stats2.numberOfFailures();
                         profileFeasible = stats2.numberOfSolutions() > 0;

@@ -38,9 +38,6 @@ public class CAPOptimizationModel {
     int r;
     // Number of replays of the recorded tree by each propagator.
     final int rounds;
-    private static final int SWEEP = 0;
-    private static final int PROFILE = 1;
-    private static final int WeakDecomp = 2;
 
     //private int propagator;
     private String prop;
@@ -184,7 +181,7 @@ public class CAPOptimizationModel {
             System.gc();
             long b1 = System.currentTimeMillis();
             SearchStatistics stats2 = dfs.replaySubjectTo(linearizer, allVariables, () ->
-                    cp.post(new FlexCumulative2(intervals, data.heights, factorDelayTimes(), data.nbCranes, r)), obj);
+                    cp.post(new FlexCumulative(intervals, data.heights, factorDelayTimes(), data.nbCranes, r)), obj);
             profileTimes[k] = (System.currentTimeMillis() - b1) / 1000.0;
             profileFailures = stats2.numberOfFailures();
 

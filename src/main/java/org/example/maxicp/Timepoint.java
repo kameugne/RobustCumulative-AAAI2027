@@ -25,7 +25,7 @@ public class Timepoint {
     // Top-r delayed activities: number considered and smallest height among them.
     public int nbDelayedConsidered;
     public int minDelayedHeight;
-    // (r+1)-th largest delayed height (0 if none), used by FlexCumulative2.
+    // (r+1)-th largest delayed height (0 if none), used by FlexCumulative.
     public int nextDelayedHeight;
 
     /**

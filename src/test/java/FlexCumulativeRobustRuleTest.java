@@ -1,5 +1,4 @@
 import org.example.maxicp.FlexCumulative;
-import org.example.maxicp.FlexCumulative2;
 import org.example.maxicp.RobustSweepMax;
 import org.example.maxicp.RobustSweepMin;
 import org.junit.jupiter.api.Test;
@@ -16,8 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks {@link FlexCumulative} against an exhaustive evaluation of the robust timetabling rule
- * (regular and delay phases) and against the set of r-robust schedules.
+ * Checks Profile ({@link FlexCumulative}) and Sweep ({@link RobustSweepMin} + {@link RobustSweepMax})
+ * against an exhaustive evaluation of the robust timetabling rule and against the set of r-robust
+ * schedules (Section "Experimental check of the proofs" of the supplementary material).
  */
 public class FlexCumulativeRobustRuleTest {
 
@@ -52,65 +52,11 @@ public class FlexCumulativeRobustRuleTest {
         assertArrayEquals(new int[]{2, 8, 9}, filtered[1]);
     }
 
-    @Test
-    public void testRandomInstancesMatchRuleFixpoint() {
-        Random rnd = new Random(42);
-        int tested = 0;
-        for (int it = 0; it < 3000; it++) {
-            int n = 2 + rnd.nextInt(4);
-            int c = 1 + rnd.nextInt(4);
-            int r = 1 + rnd.nextInt(3);
-            int[] est = new int[n], lst = new int[n], p = new int[n], d = new int[n], h = new int[n];
-            for (int i = 0; i < n; i++) {
-                est[i] = rnd.nextInt(9);
-                lst[i] = est[i] + rnd.nextInt(6);
-                p[i] = 1 + rnd.nextInt(4);
-                d[i] = rnd.nextInt(6);
-                h[i] = 1 + rnd.nextInt(c);
-            }
-            int[][] expected = ruleFixpoint(est, lst, p, d, h, c, r);
-            int[][] actual = propagate(est, lst, p, d, h, c, r);
-            String msg = "C=" + c + " r=" + r + " est=" + Arrays.toString(est) + " lst=" + Arrays.toString(lst)
-                    + " p=" + Arrays.toString(p) + " d=" + Arrays.toString(d) + " h=" + Arrays.toString(h);
-            if (expected == null) {
-                assertEquals(null, actual, "propagator should fail: " + msg);
-                continue;
-            }
-            assertTrue(actual != null, "propagator should not fail: " + msg);
-            assertArrayEquals(expected[0], actual[0], "start min: " + msg);
-            assertArrayEquals(expected[1], actual[1], "start max: " + msg);
-            tested++;
-        }
-        assertTrue(tested > 500);
-    }
-
-    @Test
-    public void testRandomInstancesKeepAllRobustSchedules() {
-        Random rnd = new Random(7);
-        for (int it = 0; it < 1500; it++) {
-            int n = 2 + rnd.nextInt(3);
-            int c = 1 + rnd.nextInt(3);
-            int r = 1 + rnd.nextInt(2);
-            int[] est = new int[n], lst = new int[n], p = new int[n], d = new int[n], h = new int[n];
-            for (int i = 0; i < n; i++) {
-                est[i] = rnd.nextInt(6);
-                lst[i] = est[i] + rnd.nextInt(5);
-                p[i] = 1 + rnd.nextInt(3);
-                d[i] = rnd.nextInt(4);
-                h[i] = 1 + rnd.nextInt(c);
-            }
-            int[][] actual = propagate(est, lst, p, d, h, c, r);
-            int[] s = new int[n];
-            checkSchedules(0, s, est, lst, p, d, h, c, r, actual);
-        }
-    }
-
     /**
-     * FlexCumulative2 never removes a robust schedule, is never weaker than FlexCumulative, and reaches
-     * the same bounds as the dynamic robust sweep at the fixpoint.
+     * Profile never removes a robust schedule and reaches the same bounds as Sweep at the fixpoint.
      */
     @Test
-    public void testRandomInstancesFlexCumulative2() {
+    public void testRandomInstancesProfileMatchesSweepAndKeepsRobustSchedules() {
         Random rnd = new Random(23);
         for (int it = 0; it < 1500; it++) {
             int n = 2 + rnd.nextInt(3);
@@ -124,31 +70,25 @@ public class FlexCumulativeRobustRuleTest {
                 d[i] = rnd.nextInt(7);
                 h[i] = 1 + rnd.nextInt(c);
             }
-            int[][] strengthened = propagateWith(2, est, lst, p, d, h, c, r);
-            int[][] profile = propagateWith(0, est, lst, p, d, h, c, r);
+            int[][] profile = propagate(est, lst, p, d, h, c, r);
             int[][] sweep = propagateSweep(est, lst, p, d, h, c, r);
             String msg = "C=" + c + " r=" + r + " est=" + Arrays.toString(est) + " lst=" + Arrays.toString(lst)
                     + " p=" + Arrays.toString(p) + " d=" + Arrays.toString(d) + " h=" + Arrays.toString(h);
-            if (strengthened == null) {
+            if (profile == null) {
                 assertEquals(null, sweep, "sweep should fail too: " + msg);
             } else {
-                assertTrue(profile != null, "FlexCumulative2 weaker than FlexCumulative: " + msg);
-                for (int i = 0; i < n; i++) {
-                    assertTrue(strengthened[0][i] >= profile[0][i] && strengthened[1][i] <= profile[1][i],
-                            "FlexCumulative2 weaker than FlexCumulative: " + msg);
-                }
                 assertTrue(sweep != null, "sweep fails alone: " + msg);
-                assertArrayEquals(sweep[0], strengthened[0], "start min vs sweep: " + msg);
-                assertArrayEquals(sweep[1], strengthened[1], "start max vs sweep: " + msg);
+                assertArrayEquals(sweep[0], profile[0], "start min vs sweep: " + msg);
+                assertArrayEquals(sweep[1], profile[1], "start max vs sweep: " + msg);
             }
             int[] s = new int[n];
-            checkSchedules(0, s, est, lst, p, d, h, c, r, strengthened);
+            checkSchedules(0, s, est, lst, p, d, h, c, r, profile);
         }
     }
 
-    /** FlexCumulative2 reaches exactly the fixpoint of the rule extended to the own delayed compulsory part. */
+    /** Profile reaches exactly the fixpoint of the rule, including the points of its own delayed compulsory part K_i. */
     @Test
-    public void testRandomInstancesFlexCumulative2MatchesExtendedRule() {
+    public void testRandomInstancesProfileMatchesRuleFixpoint() {
         Random rnd = new Random(31);
         int tested = 0;
         for (int it = 0; it < 4000; it++) {
@@ -164,14 +104,14 @@ public class FlexCumulativeRobustRuleTest {
                 h[i] = 1 + rnd.nextInt(c);
             }
             int[][] expected = ruleFixpoint(est, lst, p, d, h, c, r, true);
-            int[][] actual = propagateWith(2, est, lst, p, d, h, c, r);
+            int[][] actual = propagate(est, lst, p, d, h, c, r);
             String msg = "C=" + c + " r=" + r + " est=" + Arrays.toString(est) + " lst=" + Arrays.toString(lst)
                     + " p=" + Arrays.toString(p) + " d=" + Arrays.toString(d) + " h=" + Arrays.toString(h);
             if (expected == null) {
-                assertEquals(null, actual, "FlexCumulative2 should fail: " + msg);
+                assertEquals(null, actual, "Profile should fail: " + msg);
                 continue;
             }
-            assertTrue(actual != null, "FlexCumulative2 should not fail: " + msg);
+            assertTrue(actual != null, "Profile should not fail: " + msg);
             assertArrayEquals(expected[0], actual[0], "start min: " + msg);
             assertArrayEquals(expected[1], actual[1], "start max: " + msg);
             tested++;
@@ -340,26 +280,6 @@ public class FlexCumulativeRobustRuleTest {
                 intervals[i].setStartMax(lst[i]);
             }
             cp.post(new FlexCumulative(intervals, h, d, c, r));
-        } catch (InconsistencyException e) {
-            return null;
-        }
-        int[][] res = new int[2][est.length];
-        for (int i = 0; i < est.length; i++) {
-            res[0][i] = intervals[i].startMin();
-            res[1][i] = intervals[i].startMax();
-        }
-        return res;
-    }
-
-    private static int[][] propagateWith(int mode, int[] est, int[] lst, int[] p, int[] d, int[] h, int c, int r) {
-        CPSolver cp = CPFactory.makeSolver();
-        CPIntervalVar[] intervals = buildIntervals(cp, p, 100);
-        try {
-            for (int i = 0; i < est.length; i++) {
-                intervals[i].setStartMin(est[i]);
-                intervals[i].setStartMax(lst[i]);
-            }
-            cp.post(mode == 2 ? new FlexCumulative2(intervals, h, d, c, r) : new FlexCumulative(intervals, h, d, c, r));
         } catch (InconsistencyException e) {
             return null;
         }

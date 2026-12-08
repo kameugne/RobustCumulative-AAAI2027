@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_experiments.sh — Experimental campaign for Profile (FlexCumulative2) vs Sweep
+# run_experiments.sh — Experimental campaign for Profile (FlexCumulative) vs Sweep
 # (generalized dynamic sweep RobustSweepMin/RobustSweepMax).
 #
 # Usage:
