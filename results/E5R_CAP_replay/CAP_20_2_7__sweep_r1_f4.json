@@ -1,0 +1,20 @@
+{
+  "instance": "data/CAP/CAP_20_2_7.txt",
+  "propagator": "Sweep",
+  "factor": 4,
+  "r": 1,
+  "timeout": 1200.0,
+  "status": "feasible",
+  "objective": 1776040,
+  "optimal_proven": false,
+  "feasible_solution": true,
+  "time_seconds": 774.973,
+  "failures": 726453,
+  "search_time_seconds": 1200.002,
+  "replay_rounds": 1,
+  "replay_profile_seconds": [763.651],
+  "replay_sweep_seconds": [774.973],
+  "replay_sweep_failures": 726453,
+  "start_time_of_task": [0, 53041, 1, 100627, 298882, 698467, 478942, 965701, 1096561, 1540384, 353567, 519280, 876831, 1661580, 1440131, 1599436, 1199715, 1398434, 770828, 1323443],
+  "error_message": null
+}

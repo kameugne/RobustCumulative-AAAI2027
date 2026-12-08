@@ -1,0 +1,20 @@
+{
+  "instance": "data/CAP/CAP_14_2_5.txt",
+  "propagator": "Profile",
+  "factor": 2,
+  "r": 1,
+  "timeout": 1200.0,
+  "status": "optimal",
+  "objective": 526938,
+  "optimal_proven": true,
+  "feasible_solution": true,
+  "time_seconds": 12.416,
+  "failures": 34704,
+  "search_time_seconds": 21.841,
+  "replay_rounds": 1,
+  "replay_profile_seconds": [12.416],
+  "replay_sweep_seconds": [12.047],
+  "replay_sweep_failures": 34704,
+  "start_time_of_task": [0, 17409, 146790, 170333, 4, 261192, 58930, 169335, 247828, 416958, 43447, 345832, 116814, 438586],
+  "error_message": null
+}
