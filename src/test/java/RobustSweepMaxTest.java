@@ -1,5 +1,6 @@
 import org.example.maxicp.FlexCumulative;
 import org.example.maxicp.RobustSweepMax;
+import org.example.maxicp.RobustSweepMin;
 import org.junit.jupiter.api.Test;
 import org.maxicp.cp.CPFactory;
 import org.maxicp.cp.engine.core.CPIntervalVar;
@@ -161,7 +162,7 @@ public class RobustSweepMaxTest {
     }
 
     @Test
-    public void testDivergenceInstanceR1EndMaxFilteringWithSweepPair() {
+    public void testSweepMaxAloneOnTwoTaskState() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 4;
         int r = 1;
@@ -192,7 +193,7 @@ public class RobustSweepMaxTest {
 
 
     @Test
-    public void testDivergenceSweepProfil() {
+    public void testSweepMaxDelayPhaseUnitTasks() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 1;
         int r = 1;
@@ -218,7 +219,7 @@ public class RobustSweepMaxTest {
     }
 
     @Test
-    public void testDivergenceSweepProfil1() {
+    public void testSweepMaxExactBoundWithLargeDelays() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 8;
         int r = 1;
@@ -245,7 +246,7 @@ public class RobustSweepMaxTest {
     }
 
     @Test
-    public void testFlexCumulativeVsSweepMaxBasicCase() {
+    public void testSweepMaxBasicCase() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 1;
         int n = 2;
@@ -268,7 +269,7 @@ public class RobustSweepMaxTest {
     }
 
     @Test
-    public void testFlexCumulativeVsSweepMaxWithDelay() {
+    public void testSweepMaxWithDelay() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 1;
         int n = 2;
@@ -292,8 +293,8 @@ public class RobustSweepMaxTest {
     }
 
     @Test
-    public void testFlexCumulativeVsSweepMaxDivergenceCase() {
-        // Test case where FlexCumulative and RobustSweepMax may produce different filtering
+    public void testSweepPairMatchesProfileOnTwoTaskState() {
+        // RobustSweepMax alone filters only the completions. With RobustSweepMin, Sweep reaches the bounds of Profile.
         CPSolver cp = CPFactory.makeSolver();
         int c = 4;
         int r = 1;
@@ -345,9 +346,16 @@ public class RobustSweepMaxTest {
         int flexEnd0 = intervals2[0].endMax();
         int flexEnd1 = intervals2[1].endMax();
 
-        // Both filterings are valid; FlexCumulative reaches the exact bound 7 for task 1
+        // RobustSweepMax alone reaches 9 for task 1. Profile, which also filters the starts, reaches the exact bound 7.
         assertEquals(sweepMaxEnd0, flexEnd0);
         assertEquals(9, sweepMaxEnd1);
         assertEquals(7, flexEnd1);
+
+        // The pair reaches the same bounds as Profile.
+        cp.post(new RobustSweepMin(intervals, heights, dp, c, r));
+        for (int i = 0; i < 2; i++) {
+            assertEquals(intervals2[i].startMin(), intervals[i].startMin());
+            assertEquals(intervals2[i].endMax(), intervals[i].endMax());
+        }
     }
 }

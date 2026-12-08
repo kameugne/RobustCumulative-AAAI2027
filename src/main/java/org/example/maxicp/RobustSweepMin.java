@@ -157,7 +157,7 @@ public class RobustSweepMin extends AbstractCPConstraint {
             }
             int deltaNext = events.isEmpty() ? Integer.MAX_VALUE : events.peek()[0];
 
-            // [VERIFICATION DE LA COHERENCE]
+            // Consistency check.
             if (gap - delayed.topR() < 0) {
                 throw new InconsistencyException();
             }
@@ -178,7 +178,7 @@ public class RobustSweepMin extends AbstractCPConstraint {
             }
             newTasksToPrune.clear();
 
-            // Algorithm 12 [MISE A JOUR DES ACTIVITES DE hcheck]: rule (51) violated on the segment.
+            // Algorithm 12 Update of hcheck: rule (51) violated on the segment.
             while (!hcheck.isEmpty() && heights[hcheck.peek()[0]] > thresholdR) {
                 int a = pop(hcheck, CHECK);
                 if (a < 0) continue;
@@ -190,7 +190,7 @@ public class RobustSweepMin extends AbstractCPConstraint {
                     push(hrobust, a, ROBUST);
                 }
             }
-            // [MISE A JOUR DES ACTIVITES DE hrobust]: rule (52) violated in the delay phase.
+            // Update of hrobust: rule (52) violated in the delay phase.
             while (!hrobust.isEmpty() && heights[hrobust.peek()[0]] > thresholdD) {
                 int a = pop(hrobust, ROBUST);
                 if (a < 0) continue;
@@ -200,7 +200,7 @@ public class RobustSweepMin extends AbstractCPConstraint {
                     push(hconflict, a, CONFLICT);
                 }
             }
-            // [MISE A JOUR DES ACTIVITES DE hconflict]: the nominal execution can start at delta.
+            // Update of hconflict: the nominal execution can start at delta.
             while (!hconflict.isEmpty() && heights[hconflict.peek()[0]] <= thresholdR) {
                 int a = pop(hconflict, CONFLICT);
                 if (a < 0) continue;

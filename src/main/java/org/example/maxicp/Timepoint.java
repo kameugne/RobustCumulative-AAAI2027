@@ -1,7 +1,5 @@
 package org.example.maxicp;
 
-import java.util.BitSet;
-
 /**
  * Node of the timeline used by robust timetabling.
  *
@@ -20,8 +18,11 @@ public class Timepoint {
     public int regularProfile;
     public int delayedProfile;
     public int increments;
-    public BitSet open;
-    public BitSet close;
+    // Ids of the activities whose delayed compulsory part opens (resp. closes) at this timestamp.
+    public int[] open;
+    public int nbOpen;
+    public int[] close;
+    public int nbClose;
     // Top-r delayed activities: number considered and smallest height among them.
     public int nbDelayedConsidered;
     public int minDelayedHeight;
@@ -41,11 +42,31 @@ public class Timepoint {
         regularProfile = 0;
         delayedProfile = 0;
         increments = 0;
-        open = new BitSet();
-        close = new BitSet();
+        open = EMPTY;
+        nbOpen = 0;
+        close = EMPTY;
+        nbClose = 0;
         nbDelayedConsidered = 0;
         minDelayedHeight = 0;
         nextDelayedHeight = 0;
+    }
+
+    private static final int[] EMPTY = new int[0];
+
+    /** Records that the delayed compulsory part of activity {@code id} opens at this timestamp. */
+    public void addOpen(int id) {
+        if (nbOpen == open.length) {
+            open = java.util.Arrays.copyOf(open, Math.max(2, 2 * nbOpen));
+        }
+        open[nbOpen++] = id;
+    }
+
+    /** Records that the delayed compulsory part of activity {@code id} closes at this timestamp. */
+    public void addClose(int id) {
+        if (nbClose == close.length) {
+            close = java.util.Arrays.copyOf(close, Math.max(2, 2 * nbClose));
+        }
+        close[nbClose++] = id;
     }
 
     /**

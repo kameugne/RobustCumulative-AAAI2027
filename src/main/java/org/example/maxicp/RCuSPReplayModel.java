@@ -23,13 +23,11 @@ import static org.maxicp.modeling.Factory.endOr;
 import static org.maxicp.modeling.Factory.max;
 
 /**
- * Satisfaction model used to compare propagators on an RCuSP instance.
+ * RCuSP model solved with the failure-directed search (experiment E6R).
  *
- * <p>Depending on {@code propagator}, the model posts:
- * <ul>
- *     <li>{@code 0}: sweep-based propagators ({@link RobustSweepMin} and {@link RobustSweepMax})</li>
- *     <li>{@code 1}: profile-based propagator ({@link FlexCumulative})</li>
- * </ul>
+ * <p>The search runs once with Sweep ({@link RobustSweepMin} and {@link RobustSweepMax}) and records the
+ * search tree until the first solution. Both Sweep and Profile ({@link FlexCumulative}) then replay the
+ * recorded tree, so that the two replay times exclude the cost of the search heuristic.
  */
 public class RCuSPReplayModel {
     private static final double DEFAULT_TIMEOUT_SECONDS = Double.POSITIVE_INFINITY;
@@ -50,13 +48,10 @@ public class RCuSPReplayModel {
     public final boolean feasibleSolution;
     public final String status;
     public final String errorMessage;
-    private static final int SWEEP = 0;
-    private static final int PROFILE = 1;
-    private static final int WEAK_DECOMP = 2;
     private String prop;
 
     /**
-     * Creates and solves a satisfaction model for one RCuSP instance.
+     * Creates and solves the model for one RCuSP instance.
      *
      * @param data parsed instance data
      * @param r robustness order (number of delayed tasks considered)
@@ -66,7 +61,7 @@ public class RCuSPReplayModel {
     }
 
     /**
-     * Creates and solves a satisfaction model for one RCuSP instance.
+     * Creates and solves the model for one RCuSP instance.
      *
      * @param data parsed instance data
      * @param r robustness order (number of delayed tasks considered)

@@ -2,7 +2,7 @@
 """Supplementary figure: replay times of Profile and Sweep on the same recorded CAP tree (E5R).
 
 One point per instance and factor f (log-log). The solid line is a speedup of 1, the dashed lines are
-speedups of 1.25 and 1/1.25. The replay time of a propagator is the mean of its replay rounds.
+speedups of 1.25 and 1/1.25. The replay time of a propagator is the minimum over its replay rounds, as in the tables.
 
 Usage:
     python3 python/plot_cap_replay.py [results/E5R_CAP_replay] [figures/cap_replay_profile_vs_sweep.pdf]
@@ -24,10 +24,6 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else "figures/cap_replay_profile_vs_sweep
 MARKERS = {1: ("o", "C0"), 2: ("s", "C1"), 4: ("^", "C2")}
 
 
-def mean(values):
-    return sum(values) / len(values)
-
-
 def load(directory):
     """Returns {factor: [(sweep_replay, profile_replay), ...]}, one pair per instance."""
     points = defaultdict(list)
@@ -36,8 +32,8 @@ def load(directory):
             run = json.load(f)
         if not run.get("replay_profile_seconds") or not run.get("replay_sweep_seconds"):
             continue
-        points[run["factor"]].append((mean(run["replay_sweep_seconds"]),
-                                      mean(run["replay_profile_seconds"])))
+        points[run["factor"]].append((min(run["replay_sweep_seconds"]),
+                                      min(run["replay_profile_seconds"])))
     return points
 
 

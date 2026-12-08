@@ -5,7 +5,8 @@ Code, instances and results of the paper
 > Roger Kameugne and Pierre Schaus. *A Scalable Filtering Algorithm for the Robust Cumulative Constraint.*
 > AAAI 2027.
 
-The propagators are implemented in Java on top of the [MaxiCP](https://github.com/aia-uclouvain/maxicp) solver.
+The propagators are implemented in Java on top of the [MaxiCP](https://github.com/aia-uclouvain/maxicp) solver
+(version 0.0.2, fetched by Maven).
 
 ---
 
@@ -37,13 +38,16 @@ The failure-directed search of E5R and E6R is `GeneralizedFDS`. The static searc
 
 ```bash
 mvn -DskipTests package     # builds target/RobustCumulative-1.0-SNAPSHOT-all.jar
-mvn test                    # 88 unit and integration tests
+mvn test                    # 90 unit and integration tests
 ```
 
 `FlexCumulativeRobustRuleTest` checks the propagators on small random instances (Section "Experimental
 check of the proofs" of the supplementary material). On 4,000 instances, Profile reaches the fixpoint of the
 robust timetabling rule computed by exhaustive enumeration. On 1,500 instances for each propagator, no
 r-robust schedule is removed, and Profile and Sweep reach the same bounds.
+`ProfileSweepAgreementTest` runs the larger check of the supplementary material. On 14,000 instances (4,000
+with delays up to 4 and 10,000 with delays up to 10), Profile and Sweep reach the same bounds and detect the
+same failures, and neither removes an r-robust schedule.
 
 ---
 
@@ -144,5 +148,10 @@ its geometric mean over the pairs of runs.
 │   └── ...
 ├── src/test/java/              unit and integration tests
 ├── run_experiments.sh          experiment launcher
+├── LICENSE                     MIT
 └── pom.xml
 ```
+
+## License
+
+MIT, see `LICENSE`.

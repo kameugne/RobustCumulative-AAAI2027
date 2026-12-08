@@ -549,7 +549,7 @@ public class FlexCumulativeTest {
     }
 
     @Test
-    public void testDivergenceInstanceR1MatchesSweepStrength() {
+    public void testProfileOnTwoTaskState() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 4;
         int r = 1;
@@ -579,13 +579,13 @@ public class FlexCumulativeTest {
         assertEquals(8, intervals[0].startMin());
         assertEquals(3, intervals[1].startMin());
         assertEquals(14, intervals[0].endMax());
-        // Delay-phase filtering: exact bound (RobustSweepMax only reaches 9)
+        // Exact bound. RobustSweepMax alone reaches 9, the Sweep pair reaches 7.
         assertEquals(7, intervals[1].endMax());
     }
 
 
     @Test
-    public void testDivergenceSweepProfil() {
+    public void testProfileDelayPhaseUnitTasks() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 1;
         int r = 1;
@@ -611,7 +611,7 @@ public class FlexCumulativeTest {
     }
 
     @Test
-    public void testDivergenceSweepProfil1() {
+    public void testProfileExactBoundWithLargeDelays() {
         CPSolver cp = CPFactory.makeSolver();
         int c = 8;
         int r = 1;
@@ -634,7 +634,7 @@ public class FlexCumulativeTest {
         cp.post(new FlexCumulative(intervals, heights, dp, c, r));
 
         assertEquals(18, intervals[0].endMax());
-        // Delay-phase filtering: exact bound (RobustSweepMax only reaches 11)
+        // Delay-phase filtering: exact bound, also reached by RobustSweepMax.
         assertEquals(7, intervals[1].endMax());
 
         assertEquals(11, intervals[0].startMin());

@@ -10,10 +10,9 @@ import java.util.Random;
 /**
  * Instance generator for the Robust Cumulative Scheduling Problem (RCuSP).
  *
- * <p>Each generated instance follows the format described in
- * "A Declarative Paradigm for Robust Cumulative Scheduling":
+ * <p>Format of a generated instance (the robustness order r is given on the command line of the models):
  * <ul>
- *   <li>Line 1: {@code n  r} — number of tasks and robustness order.</li>
+ *   <li>Line 1: {@code n} — number of tasks.</li>
  *   <li>Line 2: {@code C} — cumulative resource capacity.</li>
  *   <li>Lines 3..n+2: {@code p_i  d_i  h_i} — processing time, maximum delay, and
  *       resource height for task {@code i}, sorted in <em>decreasing</em> order of height.</li>
@@ -82,8 +81,8 @@ public class RCuSPInstanceGenerator {
     /**
      * Generates one RCuSP instance in memory.
      *
-     * @param n    robustness order
-     * @param seed  random seed for reproducibility
+     * @param n    number of tasks
+     * @param seed random seed for reproducibility
      * @return a fully populated {@link RCuSPInstance}
      */
     public RCuSPInstance generate(int n, long seed) {
@@ -199,9 +198,9 @@ public class RCuSPInstanceGenerator {
      *
      * <p>Usage: {@code RCuSPInstanceGenerator [outputDir] [nValuesCSV] [nbInstances]}
      * <ul>
-     *   <li>{@code outputDir}    — destination directory (default: {@code data/RCuSP_gen})</li>
-     *   <li>{@code nValuesCSV}   — comma-separated task counts (default: 10,20,30,40,50,60,70,80,90,100)</li>
-     *   <li>{@code nbInstances}  — instances per n (default: 10)</li>
+     *   <li>{@code outputDir}    — destination directory (default: {@code data/RCuSP})</li>
+     *   <li>{@code nValuesCSV}   — comma-separated task counts (default: 200,400,800,1600,3200,4800,6400,9600,12800)</li>
+     *   <li>{@code nbInstances}  — instances per n (default: 5)</li>
      * </ul>
      *
      * @param args command-line arguments

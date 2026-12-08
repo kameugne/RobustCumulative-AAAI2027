@@ -13,7 +13,11 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 
-public class SweepVsProfileDivergenceTest {
+/**
+ * Sweep (RobustSweepMin and RobustSweepMax) and Profile (FlexCumulative) on small states. The pair reaches
+ * the same bounds as Profile. A single Sweep direction filters only one bound, so it can be weaker.
+ */
+public class SweepVsProfileTest {
 
     @Test
     public void testRcuspPartialStateSweepAndProfileBothAdjust() {
@@ -70,19 +74,17 @@ public class SweepVsProfileDivergenceTest {
     }
 
     /**
-     * Minimal divergence: C=1, r=1, n=2.
+     * Regular compulsory part and delayed load: C=1, r=1, n=2.
      *   T0: p=1, h=1, d=1, start in [1,4]
      *   T1: p=3, h=1, d=0, endMax=5 (start in [0,2])
      *
      * T1 has a regular fixed part [2,3). After SweepMin pushes T0.startMin to 3,
      * T0 gains a delayed fixed part in [4,5) (height 1 = capacity).
      * At t=4: regularLoad=0, delayedLoad=1 (T0), h_T1=1 → total=2 > C=1 → endMax(T1)=4.
-     *
-     * Sweep misses this because algo16 calls overloadDelayed for fixedPart tasks,
-     * which checks h_T1 > weakest_delayed (1 > 1 fails) instead of summing all loads.
+     * Both propagators reach this bound.
      */
     @Test
-    public void testRcuspFixedPartWithDelayedLoadSweepMissesEndMaxFiltering() {
+    public void testRcuspFixedPartWithDelayedLoad() {
         int c = 1, r = 1;
         int[] p = {1, 3};
         int[] h = {1, 1};
@@ -114,8 +116,9 @@ public class SweepVsProfileDivergenceTest {
         assertEquals(4, pr[1].endMax(), "Profile: T1 endMax should be 4");
     }
 
+    /** RobustSweepMin alone filters only the starts. Profile filters both bounds, so it tightens est_0 further. */
     @Test
-    public void testRcuspProfileIsStrongerThanSweepMinOnSmallState() {
+    public void testRcuspSweepMinAloneAndProfileOnSmallState() {
         int c = 4;
         int r = 1;
         int[] p = new int[]{5, 3};
@@ -149,8 +152,9 @@ public class SweepVsProfileDivergenceTest {
         assertEquals(3, profileIntervals[1].startMin(), "Profile keeps task 1 startMin");
     }
 
+    /** RobustSweepMax alone filters only the completions. Profile filters both bounds, so it tightens est_0 too. */
     @Test
-    public void testRcuspProfileIsStrongerThanSweepMaxOnSmallState() {
+    public void testRcuspSweepMaxAloneAndProfileOnSmallState() {
         int c = 8;
         int r = 1;
         int[] p = new int[]{7, 7};
@@ -177,7 +181,7 @@ public class SweepVsProfileDivergenceTest {
         assertEquals(5, sweepIntervals[0].startMin(), "SweepMax leaves task 0 startMin unchanged");
         assertEquals(11, profileIntervals[0].startMin(), "Profile tightens task 0 startMin");
         assertEquals(7, sweepIntervals[1].endMax(), "SweepMax reaches the exact task 1 endMax");
-        assertEquals(7, profileIntervals[1].endMax(), "Profile tightens task 1 endMax further (delay-phase filtering)");
+        assertEquals(7, profileIntervals[1].endMax(), "Profile reaches the same task 1 endMax");
     }
 
     @Test

@@ -29,10 +29,10 @@ import java.util.PriorityQueue;
  * h_a <= gap - top_{r-1}.
  *
  * <p>Complexity of one call: as in the thesis (Section 5.2.5), the end of the K-compulsory part of an
- * activity is postponed O(1 + k_a / p_a) times, so there are O(d n) events and segments, with
- * d = max(1, max_a k_a / p_a). On each segment an activity changes heap at most once (plus the O(r)
+ * activity is postponed O(1 + k_a / p_a) times, so there are O(rho n) events and segments, with
+ * rho = max(1, max_a k_a / p_a). On each segment an activity changes heap at most once (plus the O(r)
  * activities of L whose own contribution is excluded), and every heap or L operation costs O(log n).
- * Total O(d n^2 log n).
+ * Total O(rho n^2 log n).
  */
 public class RobustSweepMax extends AbstractCPConstraint {
     private static final int PR = 0, SCP = 1, ECPD = 2, SKCP = 3, EKCPD = 4;
@@ -137,10 +137,8 @@ public class RobustSweepMax extends AbstractCPConstraint {
         }
         TopRSet delayed = new TopRSet(r, heights);
         PriorityQueue<int[]> hcheck = new PriorityQueue<>((x, y) -> Integer.compare(heights[y[0]], heights[x[0]]));
-        // Activities in conflict, waiting for the rule of the first phase met by the sweep:
-        // rule (52) if the activity has a delay, rule (51) otherwise.
-        PriorityQueue<int[]> hconflictDelayed = new PriorityQueue<>((x, y) -> Integer.compare(heights[x[0]], heights[y[0]]));
-        PriorityQueue<int[]> hconflictRegular = new PriorityQueue<>((x, y) -> Integer.compare(heights[x[0]], heights[y[0]]));
+        // Activities in conflict, waiting until rule (52) holds again in their delay phase.
+        PriorityQueue<int[]> hconflict = new PriorityQueue<>((x, y) -> Integer.compare(heights[x[0]], heights[y[0]]));
         ArrayList<Integer> newTasksToPrune = new ArrayList<>();
         ArrayList<Integer> keep = new ArrayList<>();
         int gap = capacity;
@@ -195,7 +193,7 @@ public class RobustSweepMax extends AbstractCPConstraint {
             synchronize(events);
             int deltaPrev = events.isEmpty() ? Integer.MIN_VALUE : events.peek()[0];
 
-            // [VERIFICATION DE LA COHERENCE]
+            // Consistency check.
             if (gap - delayed.topR() < 0) {
                 throw new InconsistencyException();
             }
@@ -208,7 +206,7 @@ public class RobustSweepMax extends AbstractCPConstraint {
             }
             newTasksToPrune.clear();
 
-            // [MISE A JOUR DES ACTIVITES DE hcheck] on the segment [deltaPrev, delta).
+            // Update of hcheck on the segment [deltaPrev, delta).
             keep.clear();
             while (!hcheck.isEmpty() && heights[hcheck.peek()[0]] > thresholdR) {
                 int a = pop(hcheck, CHECK);
@@ -228,14 +226,14 @@ public class RobustSweepMax extends AbstractCPConstraint {
                     if (k[a] > 0 && heights[a] > tD) {
                         // The delay phase [deltaPrev, deltaPrev + k) is forbidden too (rule 52).
                         maxe[a] = deltaPrev - k[a];
-                        push(hconflictDelayed, a, CONFLICT);
+                        push(hconflict, a, CONFLICT);
                     } else {
                         keep.add(a);
                     }
                 } else if (delay && heights[a] > tD) {
                     // Completions in (deltaPrev - k, deltaPrev] are forbidden (rule 52).
                     maxe[a] = deltaPrev - k[a];
-                    push(hconflictDelayed, a, CONFLICT);
+                    push(hconflict, a, CONFLICT);
                 } else {
                     keep.add(a);
                 }
@@ -245,10 +243,9 @@ public class RobustSweepMax extends AbstractCPConstraint {
             }
             keep.clear();
 
-            // [MISE A JOUR DES ACTIVITES DE hconflict]: the window can end at delta + k.
+            // Update of hconflict: the window can end at delta + k.
             sweepDate = delta;
-            wakeUp(hconflictDelayed, thresholdD, delayed, gap, delta, deltaPrev, hcheck, true);
-            wakeUp(hconflictRegular, thresholdR, delayed, gap, delta, deltaPrev, hcheck, false);
+            wakeUp(hconflict, thresholdD, delayed, gap, delta, deltaPrev, hcheck);
             // Activities among the r highest of L have a larger threshold once excluded (hauteurOk).
             for (int a : delayed.topMembers()) {
                 if (state[a] == CONFLICT) {
@@ -257,8 +254,7 @@ public class RobustSweepMax extends AbstractCPConstraint {
             }
             for (int a : keep) {
                 if (state[a] != CONFLICT) continue;
-                boolean hasDelay = k[a] > 0;
-                int t = hasDelay ? gap - delayed.topRMinus1Excluding(a) : gap - delayed.topRExcluding(a);
+                int t = k[a] > 0 ? gap - delayed.topRMinus1Excluding(a) : gap - delayed.topRExcluding(a);
                 if (heights[a] <= t) {
                     resolveConflict(a, delayed, gap, delta, deltaPrev, hcheck);
                 }
@@ -269,7 +265,7 @@ public class RobustSweepMax extends AbstractCPConstraint {
     }
 
     private void wakeUp(PriorityQueue<int[]> hconflict, int threshold, TopRSet delayed, int gap,
-                        int delta, int deltaPrev, PriorityQueue<int[]> hcheck, boolean hasDelay) {
+                        int delta, int deltaPrev, PriorityQueue<int[]> hcheck) {
         while (!hconflict.isEmpty() && heights[hconflict.peek()[0]] <= threshold) {
             int a = pop(hconflict, CONFLICT);
             if (a < 0) continue;

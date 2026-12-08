@@ -59,7 +59,7 @@ public class FlexCumulative extends AbstractCPConstraint {
         this.n = intervals.length;
 
         this.activities = new Activity[n];
-        this.events = new Event[6 * n];
+        this.events = new Event[5 * n];
         this.timeline = new Profile();
         this.estCandidates = new int[n];
         this.lctCandidates = new int[n];
@@ -230,7 +230,7 @@ public class FlexCumulative extends AbstractCPConstraint {
 
     private void resetTimelineState() {
         timeline = new Profile();
-        events = new Event[6 * n];
+        events = new Event[5 * n];
         nbEvents = 0;
     }
 
@@ -244,7 +244,6 @@ public class FlexCumulative extends AbstractCPConstraint {
                 addEvent(activity, EventType.END_MIN);
                 addEvent(activity, EventType.END_D_MIN);
             } else if (activity.hasOnlyDelayedFixedPart()) {
-                addEvent(activity, EventType.START_MAX);
                 addEvent(activity, EventType.END_D_MIN);
             }
         }
@@ -290,17 +289,17 @@ public class FlexCumulative extends AbstractCPConstraint {
                 if (task.hasFixedPart()) {
                     timepoint.increments += task.getH();
                 } else if (task.hasOnlyDelayedFixedPart() && task.getLst() < task.getDEct()) {
-                    timepoint.open.set(task.getId());
+                    timepoint.addOpen(task.getId());
                 }
                 break;
             case END_MIN:
                 if (task.hasFixedPart()) {
                     timepoint.increments -= task.getH();
-                    timepoint.open.set(task.getId());
+                    timepoint.addOpen(task.getId());
                 }
                 break;
             case END_D_MIN:
-                timepoint.close.set(task.getId());
+                timepoint.addClose(task.getId());
                 break;
             default:
                 throw new IllegalStateException("Unknown event type: " + event.getType());
@@ -313,8 +312,8 @@ public class FlexCumulative extends AbstractCPConstraint {
      * <p>The r largest active delayed activities are kept in a min-heap {@code top}, the other active
      * delayed activities in a max-heap {@code rest}. Each activity is inserted once and removed once
      * (lazy deletion), so the sweep performs O(n) heap operations, i.e. O(n log n) overall. Each
-     * timepoint only stores the delayed load, the number of delayed activities considered and the
-     * smallest height among them, which is all the filtering needs.
+     * timepoint stores the delayed load, the number of delayed activities considered, the smallest
+     * height among them and the (r+1)-th largest delayed height, which is all the filtering needs.
      */
     private void computeProfilesAndCheckFeasibility() {
         PriorityQueue<Activity> top = new PriorityQueue<>(Comparator.comparingInt(Activity::getH));
@@ -332,13 +331,15 @@ public class FlexCumulative extends AbstractCPConstraint {
             cursor.regularProfile = regularProfile;
 
             // Opened before closed: an empty delayed part (delay 0) opens and closes at the same time.
-            for (int i = cursor.open.nextSetBit(0); i >= 0; i = cursor.open.nextSetBit(i + 1)) {
+            for (int k = 0; k < cursor.nbOpen; k++) {
+                int i = cursor.open[k];
                 active[i] = true;
                 inTop[i] = false;
                 rest.offer(activities[i]);
                 restSize++;
             }
-            for (int i = cursor.close.nextSetBit(0); i >= 0; i = cursor.close.nextSetBit(i + 1)) {
+            for (int k = 0; k < cursor.nbClose; k++) {
+                int i = cursor.close[k];
                 if (!active[i]) {
                     continue;
                 }

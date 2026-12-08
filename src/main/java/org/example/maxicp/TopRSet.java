@@ -3,7 +3,8 @@ package org.example.maxicp;
 import java.util.TreeSet;
 
 /**
- * Set L of activities whose delayed (K-)compulsory part covers the current sweep segment.
+ * Set L of activities whose delayed (K-)compulsory part covers the current sweep segment. L is the set
+ * D(t) of the paper, and the heights of its members are the delayed loads that compete for the top r.
  *
  * <p>Generalises the structure L of the robust sweep of Derrien (PhD thesis, 2015, Section 5.2.4),
  * where only {@code max(L)} (and {@code max2(L)} to exclude the activity being filtered) is needed

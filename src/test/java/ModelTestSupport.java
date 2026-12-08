@@ -131,10 +131,10 @@ final class ModelTestSupport {
 
                         cp.post(new IsLessOrEqual(mc5,
                                 minus(sum(new CPIntVar[]{startsVar[i], minus(ends[j])})),
-                                -data.delayTimes[i] - 1));
+                                -data.delayTimes[j] - 1));
                         cp.post(new IsLessOrEqual(mc6,
                                 sum(new CPIntVar[]{minus(startsVar[j]), ends[i]}),
-                                data.delayTimes[i] - 1));
+                                -data.delayTimes[i] - 1));
                         cp.post(or(new CPBoolVar[]{mc5, mc6}));
                     }
                 }

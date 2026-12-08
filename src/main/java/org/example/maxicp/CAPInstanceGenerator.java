@@ -36,10 +36,6 @@ import java.util.Random;
  */
 public class CAPInstanceGenerator {
 
-    private static final String SMALL = "small";
-    private static final String MEDIUM = "medium";
-    private static final String LARGE = "large";
-
     /** Minimum processing time (time units). */
     public static final int P_MIN = 1_000;
     /** Maximum processing time (time units). */
@@ -222,8 +218,7 @@ public class CAPInstanceGenerator {
      * <p>Usage: {@code CAPInstanceGenerator [outputDir] [nbInstances]}
      * <ul>
      *   <li>{@code outputDir}   — destination directory (default: {@code data/CAP})</li>
-     *   <li>{@code nbInstances} — number of instances per (n,k) combination (default: 30)</li>
-     *   <li>output layout       — flat structure without small/medium/large subdirectories</li>
+     *   <li>{@code nbInstances} — number of instances per (n,k) combination (default: 10)</li>
      * </ul>
      *
      * @param args command-line arguments

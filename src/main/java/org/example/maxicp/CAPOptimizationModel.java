@@ -3,19 +3,16 @@ package org.example.maxicp;
 import org.maxicp.cp.CPFactory;
 import org.maxicp.cp.engine.constraints.IsLessOrEqual;
 import org.maxicp.cp.engine.core.*;
-import org.maxicp.modeling.algebra.integer.IntExpression;
 import org.maxicp.search.DFSLinearizer;
 import org.maxicp.search.Objective;
 import org.maxicp.search.DFSearch;
 import org.maxicp.search.SearchStatistics;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
-import java.util.function.Supplier;
 
 import static org.maxicp.cp.CPFactory.*;
 import static org.maxicp.search.Searches.*;
@@ -38,8 +35,6 @@ public class CAPOptimizationModel {
     int r;
     // Number of replays of the recorded tree by each propagator.
     final int rounds;
-
-    //private int propagator;
     private String prop;
 
     /**
@@ -49,7 +44,6 @@ public class CAPOptimizationModel {
      * @param timeout search time limit in seconds
      * @param r robustness order (number of delayed tasks considered)
      */
-
     public CAPOptimizationModel(CAPInstance data, double timeout, int r) {
         this(data, 1, timeout, r, 1);
     }
@@ -66,7 +60,6 @@ public class CAPOptimizationModel {
         this.timeout = timeout;
         this.r = r;
         this.solution = new int[data.nbTasks];
-        //this.propagator = propagator;
 
         CPSolver cp = CPFactory.makeSolver();
 
@@ -113,11 +106,12 @@ public class CAPOptimizationModel {
         for (int i = 0; i < data.nbTasks; i++) {
             for (int j = 0; j < data.nbTasks; j++) {
                 if (i < j && Math.abs(data.position[i] - data.position[j]) <= 2) {
+                    // Constraint (5) of the supplement: s_i > e_j + delta_j or s_j > e_i + delta_i.
                     CPBoolVar mc5 = makeBoolVar(cp);
                     CPBoolVar mc6 = makeBoolVar(cp);
 
-                    cp.post(new IsLessOrEqual(mc5, minus(sum(new CPIntVar[]{starts[i], minus(ends[j])})), -factor * data.delayTimes[i] - 1));
-                    cp.post(new IsLessOrEqual(mc6, sum(new CPIntVar[]{minus(starts[j]), ends[i]}), factor * data.delayTimes[i] - 1));
+                    cp.post(new IsLessOrEqual(mc5, minus(sum(new CPIntVar[]{starts[i], minus(ends[j])})), -factor * data.delayTimes[j] - 1));
+                    cp.post(new IsLessOrEqual(mc6, sum(new CPIntVar[]{minus(starts[j]), ends[i]}), -factor * data.delayTimes[i] - 1));
                     cp.post(or(new CPBoolVar[]{mc5, mc6}));
                 }
             }
@@ -265,45 +259,14 @@ public class CAPOptimizationModel {
     }
 
     /**
-     * Resolves the output folder based on whether the instance comes from grouped CAP data.
+     * Output folder: results/CAP, or the folder given by -Dcap.results=<dir> (used by the campaign script).
      */
     private Path resolveOutputDir() {
-        // The campaign script redirects the outputs with -Dcap.results=<dir>.
         String override = System.getProperty("cap.results");
         if (override != null && !override.isBlank()) {
             return Paths.get(override);
         }
-        String group = detectGroupFromInstancePath(data.name, "CAP_grouped");
-        if (group != null) {
-            return Paths.get("results", "CAP_grouped", group);
-        }
         return Paths.get("results", "CAP");
-    }
-
-    /**
-     * Infers the grouped sub-folder (small/medium/large) from an instance path.
-     */
-    private static String detectGroupFromInstancePath(String instancePath, String groupedFolderName) {
-        if (instancePath == null) {
-            return null;
-        }
-        String normalized = instancePath.replace('\\', '/');
-        String marker = "/" + groupedFolderName + "/";
-        int idx = normalized.indexOf(marker);
-        if (idx < 0) {
-            return null;
-        }
-        String suffix = normalized.substring(idx + marker.length());
-        if (suffix.startsWith("small/")) {
-            return "small";
-        }
-        if (suffix.startsWith("medium/")) {
-            return "medium";
-        }
-        if (suffix.startsWith("large/")) {
-            return "large";
-        }
-        return null;
     }
 
     private static String toJsonFileName(String instanceFileName, String propagatorName, int r, int factor) {

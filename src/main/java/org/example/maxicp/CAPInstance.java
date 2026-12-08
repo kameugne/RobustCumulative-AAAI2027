@@ -89,12 +89,4 @@ public class CAPInstance {
         return name + " , " + nbTasks + " , " + nbCranes + " , " + horizon + " , " + Arrays.toString(processingTime) + " , " + Arrays.toString(delayTimes) + " , " + Arrays.toString(heights) + " , " + Arrays.toString(position) +  " , " + Arrays.toString(transitionTime[0]) + " , " + Arrays.toString(transitionTime[nbTasks-1]) + " , " + Arrays.toString(precedence[0]);
     }
 
-    /**
-     * Small manual entry point for quick parsing checks.
-     */
-    public static void main(String[] args) throws IOException {
-        CAPInstance data = new CAPInstance("data/CAP/CAP_40_4_1.txt");
-        System.out.println(data);
-    }
-
 }

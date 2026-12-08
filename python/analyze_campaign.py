@@ -6,8 +6,9 @@ propagators reach the same fixpoint, a pair with the same number of failures exp
 search tree; the script reports how many pairs satisfy this check.
 
 Reported per group: number of pairs, mean runtime (and standard deviation) of each propagator,
-geometric mean of the per-pair speedup Sweep/Profile, number of pairs where Profile is faster,
-and number of runs that reached the time limit.
+geometric mean and range of the per-pair speedup Sweep/Profile, number of pairs where Profile is
+faster, number of runs that reached the time limit, and mean, minimum and maximum number of failures
+(x 10^3) of the search.
 
 Usage: python3 python/analyze_campaign.py [results_dir]   (default: results)
 Writes Markdown tables to stdout and LaTeX tables to <results_dir>/campaign_tables.tex.
@@ -66,6 +67,7 @@ def summarize(rows):
     same = sum(1 for p, s in rows if p.get("failures") == s.get("failures")
                and s.get("replay_sweep_failures", s.get("failures")) == s.get("failures"))
     faster = sum(1 for x in ratios if x > 1)
+    fails = [s.get("failures", 0) for p, s in rows]
     to_p = sum(1 for p, s in rows if timed_out(p))
     to_s = sum(1 for p, s in rows if timed_out(s))
     sd = lambda v: statistics.stdev(v) if len(v) > 1 else 0.0
@@ -73,14 +75,16 @@ def summarize(rows):
         "pairs": len(rows), "profile": statistics.mean(tp), "profile_sd": sd(tp),
         "sweep": statistics.mean(ts), "sweep_sd": sd(ts), "speedup": geo,
         "faster": faster, "same_tree": same, "to_profile": to_p, "to_sweep": to_s,
+        "speedup_min": min(ratios), "speedup_max": max(ratios),
+        "fail": statistics.mean(fails) / 1000, "fail_min": min(fails) / 1000, "fail_max": max(fails) / 1000,
     }
 
 
 def table(title, group_names, groups):
     """groups: {group_key_tuple: [(profile, sweep), ...]}"""
     print(f"\n### {title}\n")
-    head = list(group_names) + ["pairs", "Profile (s)", "Sweep (s)", "speedup", "P faster",
-                                "same tree", "timeouts P/S"]
+    head = list(group_names) + ["pairs", "Profile (s)", "Sweep (s)", "speedup", "range", "P faster",
+                                "same tree", "timeouts P/S", "failures x10^3 [min, max]"]
     print("| " + " | ".join(head) + " |")
     print("|" + "---|" * len(head))
     latex_rows = []
@@ -91,18 +95,21 @@ def table(title, group_names, groups):
             f"{s['profile']:.2f} ± {s['profile_sd']:.2f}",
             f"{s['sweep']:.2f} ± {s['sweep_sd']:.2f}",
             f"{s['speedup']:.2f}",
+            f"{s['speedup_min']:.2f}-{s['speedup_max']:.2f}",
             f"{s['faster']}/{s['pairs']}",
             f"{s['same_tree']}/{s['pairs']}",
             f"{s['to_profile']}/{s['to_sweep']}",
+            f"{s['fail']:.1f} [{s['fail_min']:.1f}, {s['fail_max']:.1f}]",
         ]
         print("| " + " | ".join(cells) + " |")
         latex_rows.append(" & ".join([str(k) for k in key] + [
             f"{s['profile']:.2f}", f"{s['sweep']:.2f}", f"{s['speedup']:.2f}",
-            f"{s['faster']}/{s['pairs']}", f"{s['to_profile']}/{s['to_sweep']}"]) + r" \\")
-    cols = "r" * (len(group_names) + 5)
+            f"{s['speedup_min']:.2f}--{s['speedup_max']:.2f}",
+            f"{s['faster']}/{s['pairs']}", f"{s['to_profile']}/{s['to_sweep']}", f"{s['fail']:.1f}"]) + r" \\")
+    cols = "r" * (len(group_names) + 7)
     LATEX.append("% " + title + "\n\\begin{tabular}{" + cols + "}\n\\toprule\n"
-                 + " & ".join(list(group_names) + ["Profile (s)", "Sweep (s)", "Speedup", "P faster",
-                                                   "Timeouts P/S"]) + r" \\" + "\n\\midrule\n"
+                 + " & ".join(list(group_names) + ["Profile (s)", "Sweep (s)", "Speedup", "Range", "P faster",
+                                                   "Timeouts P/S", "Failures ($\\times10^3$)"]) + r" \\" + "\n\\midrule\n"
                  + "\n".join(latex_rows) + "\n\\bottomrule\n\\end{tabular}\n")
 
 

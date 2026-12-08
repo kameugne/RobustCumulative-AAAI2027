@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class FlexCumulativeRobustRuleTest {
 
     /**
-     * Example of the AAAI 2027 review: C = r = 1, unit durations and heights.
+     * Two-task example: C = r = 1, unit durations and heights.
      * A: start in [0,1], delay 2. B: start 3, delay 1.
      * Start 1 puts the delay phase of A on [2,4), which overlaps B at time 3; start 0 is feasible.
      */
