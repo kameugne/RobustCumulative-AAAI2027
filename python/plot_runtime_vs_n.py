@@ -40,7 +40,13 @@ def load(directory):
 
 def main():
     times = load(DATA)
-    plt.rcParams.update({"font.family": "serif", "font.size": 9})
+    # LaTeX typesets the text with the Times fonts of the paper, embedded as Type 1 fonts (AAAI rule).
+    plt.rcParams.update({
+        "font.family": "serif",
+        "font.size": 9,
+        "text.usetex": True,
+        "text.latex.preamble": r"\usepackage{newtxtext,newtxmath}",
+    })
     fig, ax = plt.subplots(figsize=(3.3, 2.1))
     for prop in ("Sweep", "Profile"):
         ns = sorted(times[prop])
